@@ -4,6 +4,8 @@
 import frappe
 from frappe import _
 
+from ampower_visualize.traceability import DocumentGraph, is_transaction_doctype
+
 DOCTYPE_ABBREV = {
 	"Sales Order":      "SO",
 	"Delivery Note":    "DN",
@@ -53,6 +55,22 @@ SUPPORTED_DOCTYPES = (
 
 
 @frappe.whitelist()
+def get_document_graph(doctype, docname):
+	"""
+	Return the document-level flow graph (ancestors + descendants) for any
+	transactional doctype. See ampower_visualize.traceability for the rules.
+	"""
+	if not doctype or not docname:
+		frappe.throw(_("doctype and docname are required."))
+	if not is_transaction_doctype(doctype):
+		frappe.throw(_("Unsupported doctype: {0}").format(_(doctype)))
+	if not frappe.db.exists(doctype, docname):
+		frappe.throw(_("{0} {1} does not exist.").format(_(doctype), frappe.bold(docname)))
+	frappe.has_permission(doctype, doc=docname, throw=True)
+	return DocumentGraph(doctype, docname).build()
+
+
+@frappe.whitelist()
 def get_document_trace(doctype, docname, include_items=0):
 	"""
 	Return a graph of nodes and edges for the given document.
@@ -91,22 +109,37 @@ def get_document_trace(doctype, docname, include_items=0):
 		)
 
 
+def _find_items_table(doctype):
+	"""Return (child_doctype, fields) for the item table of any doctype, or (None, [])."""
+	if doctype in ITEMS_CHILD:
+		return ITEMS_CHILD[doctype]
+	meta = frappe.get_meta(doctype)
+	for tf in meta.get_table_fields():
+		child_meta = frappe.get_meta(tf.options)
+		if child_meta.has_field("item_code"):
+			fields = [f for f in ("item_code", "item_name", "qty", "uom") if child_meta.has_field(f)]
+			return tf.options, fields
+	return None, []
+
+
 @frappe.whitelist()
 def get_document_items(doctype, docname):
-	"""Return the child item rows for a document, used to populate the side panel."""
+	"""
+	Return the child item rows for a document, used to populate the side panel.
+	Response: {"child_doctype": str | None, "items": [...]}
+	"""
 	frappe.has_permission(doctype, doc=docname, throw=True)
 	if doctype == "Work Order":
 		wo = frappe.get_value("Work Order", docname,
 			["production_item", "item_name", "qty", "uom"], as_dict=True)
-		if wo:
-			return [{"item_code": wo.production_item, "item_name": wo.get("item_name") or "",
-					 "qty": wo.qty, "uom": wo.uom}]
-		return []
-	cfg = ITEMS_CHILD.get(doctype)
-	if not cfg:
-		return []
-	child_dt, fields = cfg
-	items = frappe.get_all(child_dt, filters={"parent": docname},
+		items = [{"item_code": wo.production_item, "item_name": wo.get("item_name") or "",
+				  "qty": wo.qty, "uom": wo.uom}] if wo else []
+		return {"child_doctype": None, "items": items}
+
+	child_dt, fields = _find_items_table(doctype)
+	if not child_dt:
+		return {"child_doctype": None, "items": []}
+	items = frappe.get_all(child_dt, filters={"parent": docname, "parenttype": doctype},
 		fields=fields, order_by="idx asc", limit=200)
 	result = []
 	for item in items:
@@ -116,7 +149,7 @@ def get_document_items(doctype, docname):
 				v = round(v, 3) if v != int(v) else int(v)
 			row[k] = v if v is not None else ""
 		result.append(row)
-	return result
+	return {"child_doctype": child_dt, "items": result}
 
 
 class DocumentTracer:

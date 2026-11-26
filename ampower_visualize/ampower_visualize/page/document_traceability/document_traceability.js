@@ -7,11 +7,21 @@
 const DT_CTX = "Document Traceability";
 const _t = (txt, replace) => __(txt, replace, DT_CTX);
 
+/**
+ * Known doctypes. `item_abbrev` marks the doctypes that also support the item-level view.
+ * Any other transactional doctype gets a generated abbreviation and colour.
+ */
 const DOCTYPE_CFG = {
+	"Lead":                  { abbrev: "LD",  color: "gray" },
+	"Opportunity":           { abbrev: "OPP", color: "yellow", child: "Opportunity Item" },
+	"Quotation":             { abbrev: "QTN", color: "purple", child: "Quotation Item" },
 	"Sales Order":      { abbrev: "SO", item_abbrev: "SOI", child: "Sales Order Item",      color: "blue" },
 	"Delivery Note":    { abbrev: "DN", item_abbrev: "DNI", child: "Delivery Note Item",    color: "green" },
 	"Sales Invoice":    { abbrev: "SI", item_abbrev: "SII", child: "Sales Invoice Item",    color: "orange" },
+	"Pick List":             { abbrev: "PL",  color: "cyan",   child: "Pick List Item" },
 	"Material Request": { abbrev: "MR", item_abbrev: "MRI", child: "Material Request Item", color: "yellow" },
+	"Request for Quotation": { abbrev: "RFQ", color: "yellow", child: "Request for Quotation Item" },
+	"Supplier Quotation":    { abbrev: "SQ",  color: "purple", child: "Supplier Quotation Item" },
 	"Purchase Order":   { abbrev: "PO", item_abbrev: "POI", child: "Purchase Order Item",   color: "purple" },
 	"Purchase Receipt": { abbrev: "PR", item_abbrev: "PRI", child: "Purchase Receipt Item", color: "cyan" },
 	"Purchase Invoice": { abbrev: "PI", item_abbrev: "PII", child: "Purchase Invoice Item", color: "pink" },
@@ -19,11 +29,20 @@ const DOCTYPE_CFG = {
 	"Work Order":       { abbrev: "WO", item_abbrev: "WOI", child: "Work Order Item",       color: "red" },
 	"Job Card":         { abbrev: "JC", item_abbrev: "JCI", child: "Job Card Item",         color: "pink" },
 	"Stock Entry":      { abbrev: "SE", item_abbrev: "SEI", child: "Stock Entry Detail",    color: "cyan" },
+	"Payment Request":       { abbrev: "PRQ", color: "orange" },
+	"Payment Entry":         { abbrev: "PE",  color: "green" },
+	"Journal Entry":         { abbrev: "JE",  color: "gray" },
+	"Project":               { abbrev: "PRJ", color: "blue" },
+	"Task":                  { abbrev: "TSK", color: "gray" },
 };
 
-/** Return the Frappe colour token (blue, green, …) for a doctype, falling back to gray. */
+/** Return the Frappe colour token (blue, green, …) for a doctype; unknown doctypes get a stable hashed colour. */
 function dt_color(doctype) {
-	return (DOCTYPE_CFG[doctype] || {}).color || "gray";
+	const cfg = DOCTYPE_CFG[doctype];
+	if (cfg) return cfg.color;
+	let h = 0;
+	for (const ch of doctype || "") h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+	return DT_COLORS[h % DT_COLORS.length];
 }
 
 /** CSS custom properties consumed by .dt-node / .dt-badge / .dt-swatch (theme aware). */
@@ -32,26 +51,47 @@ function dt_color_vars(doctype) {
 	return `--dt-bg:var(--bg-${c});--dt-fg:var(--text-on-${c})`;
 }
 
-/** Translated doctype label. */
+/** Translated doctype label (page context first, then the global desk translation). */
 function dt_label(doctype) {
 	return _t(doctype || "");
 }
 
-/** Return the translated two/three-letter abbreviation for a doctype. */
+/** Return the translated abbreviation for a doctype (generated from its initials when unknown). */
 function dt_abbrev(doctype) {
 	const cfg = DOCTYPE_CFG[doctype];
-	return cfg ? _t(cfg.abbrev) : (doctype || "").substring(0, 2).toUpperCase();
+	if (cfg) return _t(cfg.abbrev);
+	const words = (doctype || "").split(/\s+/).filter(Boolean);
+	return (words.length > 1 ? words.map(w => w[0]).join("") : words.join("")).substring(0, 3).toUpperCase();
 }
 
 /** Return the translated abbreviation for an item row (child table) of a doctype. */
 function dt_item_abbrev(doctype, fallback) {
 	const cfg = DOCTYPE_CFG[doctype];
-	return cfg ? _t(cfg.item_abbrev) : (fallback || "ITEM");
+	return cfg && cfg.item_abbrev ? _t(cfg.item_abbrev) : (fallback || "ITEM");
 }
 
 /** Child table (items) doctype name for a parent doctype. */
 function dt_child(doctype) {
 	return (DOCTYPE_CFG[doctype] || {}).child || `${doctype} Item`;
+}
+
+/** True when the item-level (radial) view is available for the doctype. */
+function dt_supports_items(doctype) {
+	return Boolean((DOCTYPE_CFG[doctype] || {}).item_abbrev);
+}
+
+const DT_METHOD = "ampower_visualize.ampower_visualize.page.document_traceability.document_traceability";
+
+// dagre.bundle.js imports @dagrejs/dagre and sets window.dagre; loaded on demand.
+let _dt_dagre_loading = null;
+function dt_load_dagre() {
+	if (window.dagre) return Promise.resolve();
+	if (!_dt_dagre_loading) {
+		_dt_dagre_loading = frappe.require("dagre.bundle.js").then(() => {
+			if (!window.dagre) throw new Error("dagre failed to load");
+		});
+	}
+	return _dt_dagre_loading;
 }
 
 /** Frappe colour tokens that have both --bg-* and --text-on-* variants (light + dark). */
@@ -190,6 +230,28 @@ class DocTraceView {
 	_build_toolbar() {
 		this.page.add_button(_t("Re-trace"), () => this.run_trace(),
 			{ icon: "es-line-reload" });
+		this.view_field = this.page.add_field({
+			fieldname: "dt_view",
+			label: _t("View"),
+			fieldtype: "Select",
+			options: [
+				{ value: "documents", label: _t("Documents") },
+				{ value: "items",     label: _t("Items") },
+			],
+			default: "documents",
+			change: () => this.run_trace(),
+		});
+	}
+
+	/** Current view; falls back to "documents" when the doctype has no item-level view. */
+	_current_view() {
+		const supports = dt_supports_items(this.doctype);
+		const $opt = this.view_field.$input.find('option[value="items"]');
+		$opt.prop("disabled", !supports);
+		if (!supports && this.view_field.get_value() === "items") {
+			this.view_field.$input.val("documents");
+		}
+		return supports ? (this.view_field.get_value() || "documents") : "documents";
 	}
 
 	// Canvas + interaction setup
@@ -431,32 +493,70 @@ class DocTraceView {
 	/** Call the Python backend and render the result. */
 	run_trace() {
 		if (!this.doctype || !this.docname) return;
-		this.$svg.html(
-			`<text x="50%" y="50%" text-anchor="middle" class="dt-msg">${_t("Tracing…")}</text>`
+		const view   = this._current_view();
+		const req_id = (this._req_id = (this._req_id || 0) + 1);
+		const msg    = (text, cls = "") => this.$svg.html(
+			`<text x="50%" y="50%" text-anchor="middle" class="dt-msg ${cls}">${frappe.utils.escape_html(text)}</text>`
 		);
+		msg(_t("Tracing…"));
 		this.$panel.hide();
 		this.$wrap.find(".dt-legend").remove();
 
 		frappe.call({
-			method: "ampower_visualize.ampower_visualize.page.document_traceability.document_traceability.get_document_trace",
-			args: { doctype: this.doctype, docname: this.docname, include_items: 1 },
+			method: view === "items" ? `${DT_METHOD}.get_document_trace` : `${DT_METHOD}.get_document_graph`,
+			args: view === "items"
+				? { doctype: this.doctype, docname: this.docname, include_items: 1 }
+				: { doctype: this.doctype, docname: this.docname },
 			callback: (r) => {
-				if (r.exc) {
-					this.$svg.html(
-						`<text x="50%" y="50%" text-anchor="middle" class="dt-msg dt-error">${frappe.utils.escape_html(r.exc)}</text>`
-					);
-					return;
-				}
+				if (req_id !== this._req_id) return;
 				const data = r.message || { nodes: [], edges: [] };
-				if (!data.nodes.length) {
-					this.$svg.html(
-						`<text x="50%" y="50%" text-anchor="middle" class="dt-msg">${_t("No linked documents found.")}</text>`
-					);
+				if (!data.nodes.length || (view === "documents" && data.nodes.length < 2)) {
+					msg(_t("No linked documents found."));
+					if (view === "documents" && data.nodes.length) this._build_legend(data);
 					return;
 				}
-				this._render_radial(data);
+				if (view === "items") {
+					this._render_radial(data);
+				} else {
+					dt_load_dagre()
+						.then(() => req_id === this._req_id && this._render_flow(data))
+						.catch(() => msg(_t("Could not load the graph."), "dt-error"));
+				}
+				if (data.truncated) {
+					frappe.show_alert({
+						message: _t("The graph was truncated at {0} documents.", [data.nodes.length]),
+						indicator: "orange",
+					});
+				}
 			},
+			error: () => req_id === this._req_id && msg(_t("Could not load the graph."), "dt-error"),
 		});
+	}
+
+	// Flow layout (documents view) — ancestors on the left, descendants on the right
+
+	_render_flow(data) {
+		const NODE_SZ = { root: 68, group: 52 };
+		const g = new window.dagre.graphlib.Graph();
+		g.setGraph({ rankdir: "LR", ranksep: 130, nodesep: 36 });
+		g.setDefaultEdgeLabel(() => ({}));
+		for (const n of data.nodes) {
+			const sz = NODE_SZ[n.role] || 52;
+			g.setNode(n.id, { width: 150, height: sz + 44 });
+		}
+		for (const e of data.edges) {
+			if (g.hasNode(e.from) && g.hasNode(e.to)) g.setEdge(e.from, e.to);
+		}
+		window.dagre.layout(g);
+
+		// dagre returns box centres; our node origin is the square centre (label hangs below)
+		const positions = new Map();
+		for (const n of data.nodes) {
+			const p  = g.node(n.id);
+			const sz = NODE_SZ[n.role] || 52;
+			positions.set(n.id, { x: p.x, y: p.y - p.height / 2 + sz / 2 });
+		}
+		this._build_radial_svg(data, positions);
 	}
 
 	// Radial layout
@@ -873,7 +973,7 @@ class DocTraceView {
 			const tip = mk("title");
 			tip.textContent = role === "item"
 				? `${_t(dt_child(n.doctype))} (${dt_child(n.doctype)}) · ${n.docname}`
-				: `${dt_label(n.doctype)} · ${n.name}`;
+				: `${dt_label(n.doctype)} · ${n.name}${n.title && n.title !== n.name ? ` · ${n.title}` : ""}`;
 			g_el.appendChild(tip);
 
 			// Hover — highlight the connectors of this node, dim the rest
@@ -989,19 +1089,24 @@ class DocTraceView {
 				<path d="M12,1 L21,5 L12,9 L14,5 z" class="dt-legend-edge-head"/>
 			</svg>`;
 
-		const doctypes = new Set(data.nodes.map(n => n.doctype));
+		// Present doctypes: known ones in flow order first, then the rest alphabetically
+		const present  = [...new Set(data.nodes.map(n => n.doctype))];
+		const known    = Object.keys(DOCTYPE_CFG);
+		const doctypes = [
+			...known.filter(dt => present.includes(dt)),
+			...present.filter(dt => !known.includes(dt)).sort(),
+		];
 		const item_dts = new Set(data.nodes.filter(n => n.role === "item").map(n => n.doctype));
+
 		entry(square("dt-root"), _t("Current Document"));
-		entry(square("dt-item"), _t("Item Row (border = document colour)"));
+		if (item_dts.size) entry(square("dt-item"), _t("Item Row (border = document colour)"));
 		entry(arrow(false), _t("Points to the related document"));
 		if (data.edges.some(e => e.dashed)) entry(arrow(true), _t("Direct link (skips a step)"));
 		$legend.append(`<span class="dt-legend-sep"></span>`);
-		Object.keys(DOCTYPE_CFG).forEach(dt => entry(
-			square("", dt_color_vars(dt)), `${dt_abbrev(dt)} · ${dt_label(dt)}`, !doctypes.has(dt)
-		));
+		doctypes.forEach(dt => entry(square("", dt_color_vars(dt)), `${dt_abbrev(dt)} · ${dt_label(dt)}`));
 		if (item_dts.size) {
 			$legend.append(`<span class="dt-legend-sep"></span>`);
-			Object.keys(DOCTYPE_CFG).filter(dt => item_dts.has(dt)).forEach(dt => entry(
+			known.filter(dt => item_dts.has(dt)).forEach(dt => entry(
 				square("dt-item", dt_color_vars(dt)),
 				`${dt_item_abbrev(dt)} · ${_t("Child Table")}: ${_t(dt_child(dt))}`
 			));
@@ -1022,8 +1127,7 @@ class DocTraceView {
 		const abbrev = node.role === "item"
 			? dt_item_abbrev(node.doctype, node.abbrev)
 			: dt_abbrev(node.doctype);
-		const child  = dt_child(node.doctype);
-		const child_html = `${esc(_t(child))} <span class="dt-tech-name">(${esc(child)})</span>`;
+		const child_html = (child) => `${esc(_t(child))} <span class="dt-tech-name">(${esc(child)})</span>`;
 		const title  = node.role === "item"
 			? esc(node.item_name || node.item_code)
 			: esc(node.name);
@@ -1043,17 +1147,18 @@ class DocTraceView {
 				<dl class="dt-panel-meta">
 					<dt>${_t("Item Code")}</dt><dd>${esc(node.item_code || "")}</dd>
 					<dt>${_t("Qty")}</dt><dd>${node.qty != null ? node.qty : "—"} ${esc(node.uom || "")}</dd>
-					<dt>${_t("Child Table")}</dt><dd>${child_html}</dd>
+					<dt>${_t("Child Table")}</dt><dd>${child_html(dt_child(node.doctype))}</dd>
 					<dt>${esc(dt_label(node.doctype))}</dt><dd><a href="${node.url}" target="_blank">${esc(node.docname)}</a></dd>
 				</dl>
-			` : (status ? `<div style="margin-bottom:12px">${status}</div>` : "")}
+			` : `
+				${node.title && node.title !== node.name ? `<div style="margin-bottom:8px">${esc(node.title)}</div>` : ""}
+				${status ? `<div style="margin-bottom:12px">${status}</div>` : ""}
+			`}
 			<a class="btn btn-default btn-xs" href="${node.url}" target="_blank">
 				${_t("Open {0}", [dt_label(node.doctype)])} ${frappe.utils.icon("es-line-arrow-up-right", "xs")}
 			</a>
 			${node.role !== "item" ? `
-				<div class="dt-section-title">
-					${_t("Items")}${node.doctype !== "Work Order" ? ` · ${_t("Child Table")}: ${child_html}` : ""}
-				</div>
+				<div class="dt-section-title" id="dt-panel-items-title">${_t("Items")}</div>
 				<div id="dt-panel-items"><span class="dt-empty">${_t("Loading…")}</span></div>
 			` : ""}
 		`);
@@ -1063,11 +1168,17 @@ class DocTraceView {
 		// Fetch item rows for document nodes (not needed for item-role nodes)
 		if (node.role !== "item") {
 			frappe.call({
-				method: "ampower_visualize.ampower_visualize.page.document_traceability.document_traceability.get_document_items",
+				method: `${DT_METHOD}.get_document_items`,
 				args: { doctype: node.doctype, docname: node.name },
 				callback: (r) => {
-					const items = (r && r.message) || [];
+					const res   = (r && r.message) || {};
+					const items = res.items || [];
 					const $tgt  = $p.find("#dt-panel-items");
+					if (res.child_doctype) {
+						$p.find("#dt-panel-items-title").html(
+							`${_t("Items")} · ${_t("Child Table")}: ${child_html(res.child_doctype)}`
+						);
+					}
 					if (!items.length) {
 						$tgt.html(`<span class="dt-empty">${_t("No items")}</span>`);
 						return;

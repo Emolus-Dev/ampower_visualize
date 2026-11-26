@@ -63,6 +63,37 @@ PPI,DPP,Document Traceability
 WOI,DOT,Document Traceability
 JCI,DTT,Document Traceability
 SEI,DEI,Document Traceability
+View,Vista,Document Traceability
+Documents,Documentos,Document Traceability
+Could not load the graph.,No se pudo cargar el grafo.,Document Traceability
+The graph was truncated at {0} documents.,El grafo se limitó a {0} documentos.,Document Traceability
+Lead,Iniciativa,Document Traceability
+Opportunity,Oportunidad,Document Traceability
+Quotation,Cotización,Document Traceability
+Pick List,Lista de Selección,Document Traceability
+Request for Quotation,Solicitud de Cotización,Document Traceability
+Supplier Quotation,Cotización de Proveedor,Document Traceability
+Payment Request,Solicitud de Pago,Document Traceability
+Payment Entry,Entrada de Pago,Document Traceability
+Journal Entry,Asiento Contable,Document Traceability
+Project,Proyecto,Document Traceability
+Task,Tarea,Document Traceability
+Opportunity Item,Detalle de Oportunidad,Document Traceability
+Quotation Item,Detalle de Cotización,Document Traceability
+Pick List Item,Detalle de Lista de Selección,Document Traceability
+Request for Quotation Item,Detalle de Solicitud de Cotización,Document Traceability
+Supplier Quotation Item,Detalle de Cotización de Proveedor,Document Traceability
+LD,INI,Document Traceability
+OPP,OPO,Document Traceability
+QTN,COT,Document Traceability
+PL,LS,Document Traceability
+RFQ,SDC,Document Traceability
+SQ,CPR,Document Traceability
+PRQ,SDP,Document Traceability
+PE,PAG,Document Traceability
+JE,AC,Document Traceability
+PRJ,PRY,Document Traceability
+TSK,TAR,Document Traceability
 doctype and docname are required.,Se requieren el tipo de documento y el nombre del documento.
 Unsupported doctype: {0},Tipo de documento no soportado: {0}
 {0} {1} does not exist.,{0} {1} no existe.

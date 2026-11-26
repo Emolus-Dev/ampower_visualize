@@ -11,7 +11,7 @@ app_license = "mit"
 
 # include js, css files in header of desk.html
 # app_include_css = "/assets/ampower_visualize/css/ampower_visualize.css"
-# app_include_js = "/assets/ampower_visualize/js/ampower_visualize.js"
+app_include_js = "/assets/ampower_visualize/js/visualize_button.js"
 
 # include js, css files in header of web template
 # web_include_css = "/assets/ampower_visualize/css/ampower_visualize.css"
@@ -28,19 +28,7 @@ app_license = "mit"
 # page_js = {"page" : "public/js/file.js"}
 
 # include js in doctype views
-doctype_js = {
-	"Sales Order": "public/js/visualize_button.js",
-	"Delivery Note": "public/js/visualize_button.js",
-	"Sales Invoice": "public/js/visualize_button.js",
-	"Material Request": "public/js/visualize_button.js",
-	"Purchase Order": "public/js/visualize_button.js",
-	"Purchase Receipt": "public/js/visualize_button.js",
-	"Purchase Invoice": "public/js/visualize_button.js",
-	"Production Plan": "public/js/visualize_button.js",
-	"Work Order": "public/js/visualize_button.js",
-	"Job Card": "public/js/visualize_button.js",
-	"Stock Entry": "public/js/visualize_button.js",
-}
+# (Visualize button is global — see app_include_js / visualize_button.js)
 # doctype_list_js = {"doctype" : "public/js/doctype_list.js"}
 # doctype_tree_js = {"doctype" : "public/js/doctype_tree.js"}
 # doctype_calendar_js = {"doctype" : "public/js/doctype_calendar.js"}
@@ -239,3 +227,7 @@ doctype_js = {
 # 	"Logging DocType Name": 30  # days to retain logs
 # }
 
+# Boot
+# ----
+# Expose the traceability allow / deny lists to the desk
+extend_bootinfo = "ampower_visualize.traceability.extend_bootinfo"
