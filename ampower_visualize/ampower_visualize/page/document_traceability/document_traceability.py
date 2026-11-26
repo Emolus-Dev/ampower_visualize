@@ -2,6 +2,7 @@
 # For license information, please see license.txt
 
 import frappe
+from frappe import _
 
 DOCTYPE_ABBREV = {
 	"Sales Order":      "SO",
@@ -60,11 +61,11 @@ def get_document_trace(doctype, docname, include_items=0):
 	include_items=0 is retained for API compatibility but the UI always uses 1.
 	"""
 	if not doctype or not docname:
-		frappe.throw("doctype and docname are required.")
+		frappe.throw(_("doctype and docname are required."))
 	if doctype not in SUPPORTED_DOCTYPES:
-		frappe.throw(f"Unsupported doctype: {doctype}")
+		frappe.throw(_("Unsupported doctype: {0}").format(_(doctype)))
 	if not frappe.db.exists(doctype, docname):
-		frappe.throw(f"{doctype} {docname!r} does not exist.")
+		frappe.throw(_("{0} {1} does not exist.").format(_(doctype), frappe.bold(docname)))
 
 	try:
 		frappe.has_permission(doctype, doc=docname, throw=True)
@@ -85,8 +86,8 @@ def get_document_trace(doctype, docname, include_items=0):
 	except Exception:
 		frappe.log_error(frappe.get_traceback(), f"Document Traceability: {doctype} {docname}")
 		frappe.throw(
-			"An error occurred while building the traceability graph. "
-			"Details have been logged to the Error Log."
+			_("An error occurred while building the traceability graph. "
+			  "Details have been logged to the Error Log.")
 		)
 
 

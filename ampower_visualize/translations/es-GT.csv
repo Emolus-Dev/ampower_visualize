@@ -1,0 +1,69 @@
+Document Traceability,Trazabilidad de Documentos,Document Traceability
+Visualize,Visualizar trazabilidad,Document Traceability
+Re-trace,Volver a trazar,Document Traceability
+Zoom in,Acercar,Document Traceability
+Zoom out,Alejar,Document Traceability
+Fit graph,Ajustar a la pantalla,Document Traceability
+Tracing…,Trazando…,Document Traceability
+No linked documents found.,No se encontraron documentos vinculados.,Document Traceability
+Current Document,Documento actual,Document Traceability
+Item Row (border = document colour),Fila de detalle (borde = color del documento),Document Traceability
+Points to the related document,Apunta al documento relacionado,Document Traceability
+Direct link (skips a step),Vínculo directo (omite un paso),Document Traceability
+Child Table,Tabla hija,Document Traceability
+Close,Cerrar,Document Traceability
+Item,Producto,Document Traceability
+Item Code,Código de producto,Document Traceability
+Items,Productos,Document Traceability
+Qty,Cantidad,Document Traceability
+Loading…,Cargando…,Document Traceability
+No items,Sin productos,Document Traceability
+Open {0},Abrir {0},Document Traceability
+Sales Order,Orden de Venta,Document Traceability
+Delivery Note,Nota de Entrega,Document Traceability
+Sales Invoice,Factura de Venta,Document Traceability
+Material Request,Solicitud de Material,Document Traceability
+Purchase Order,Orden de Compra,Document Traceability
+Purchase Receipt,Recibo de Compra,Document Traceability
+Purchase Invoice,Factura de Compra,Document Traceability
+Production Plan,Plan de Producción,Document Traceability
+Work Order,Orden de Trabajo,Document Traceability
+Job Card,Tarjeta de Trabajo,Document Traceability
+Stock Entry,Entrada de Inventario,Document Traceability
+Sales Order Item,Detalle de Orden de Venta,Document Traceability
+Delivery Note Item,Detalle de Nota de Entrega,Document Traceability
+Sales Invoice Item,Detalle de Factura de Venta,Document Traceability
+Material Request Item,Detalle de Solicitud de Material,Document Traceability
+Purchase Order Item,Detalle de Orden de Compra,Document Traceability
+Purchase Receipt Item,Detalle de Recibo de Compra,Document Traceability
+Purchase Invoice Item,Detalle de Factura de Compra,Document Traceability
+Production Plan Item,Detalle de Plan de Producción,Document Traceability
+Work Order Item,Detalle de Orden de Trabajo,Document Traceability
+Job Card Item,Detalle de Tarjeta de Trabajo,Document Traceability
+Stock Entry Detail,Detalle de Entrada de Inventario,Document Traceability
+SO,OV,Document Traceability
+DN,NE,Document Traceability
+SI,FV,Document Traceability
+MR,SM,Document Traceability
+PO,OC,Document Traceability
+PR,RC,Document Traceability
+PI,FC,Document Traceability
+PP,PP,Document Traceability
+WO,OT,Document Traceability
+JC,TT,Document Traceability
+SE,EI,Document Traceability
+SOI,DOV,Document Traceability
+DNI,DNE,Document Traceability
+SII,DFV,Document Traceability
+MRI,DSM,Document Traceability
+POI,DOC,Document Traceability
+PRI,DRC,Document Traceability
+PII,DFC,Document Traceability
+PPI,DPP,Document Traceability
+WOI,DOT,Document Traceability
+JCI,DTT,Document Traceability
+SEI,DEI,Document Traceability
+doctype and docname are required.,Se requieren el tipo de documento y el nombre del documento.
+Unsupported doctype: {0},Tipo de documento no soportado: {0}
+{0} {1} does not exist.,{0} {1} no existe.
+An error occurred while building the traceability graph. Details have been logged to the Error Log.,Ocurrió un error al construir el grafo de trazabilidad. Los detalles se registraron en el Registro de Errores.

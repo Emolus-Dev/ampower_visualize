@@ -23,7 +23,7 @@
 				frappe.route_options = { doctype: frm.doctype, docname: frm.docname };
 				frappe.set_route("document-traceability");
 			})
-			.attr("title", __("Visualize"))
+			.attr("title", __("Visualize", null, "Document Traceability"))
 			.tooltip({ delay: { show: 600, hide: 100 }, trigger: "hover" });
 
 		const $print = $icon_group.find('use[href="#icon-printer"]').closest("button");
