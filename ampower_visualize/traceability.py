@@ -44,6 +44,46 @@ INCLUDE_DOCTYPES = {
     "Appointment",
     "Contract",
     "Equipo",
+    # cargo_agent
+    "Bill of Lading",
+    "Bill of Lading Destination",
+    "Bill of Lading Protection Surcharge",
+    "BL Prefix",
+    "Cargo Agent Charge Estimate",
+    "Cargo Agent Currency Xchange",
+    "Cargo Agent Equipment Assignation",
+    "Cargo Agent Movement Code",
+    "Cargo Agent Service",
+    "Cargo Agent Shipping Instructions",
+    "Carrier Container Size",
+    "Carrier Package",
+    "Carrier Settings",
+    "Carrier Trip",
+    "Commodity",
+    "Container Group",
+    "Container Movement Type",
+    "Container Size Type",
+    "Container Type Group",
+    "CUSCAR Log",
+    "Customs",
+    "Port",
+    "Transport Type",
+    "Vessel Route Name",
+    "Vessel Type",
+    # autofrio
+    "Autorizacion de cotizacion",
+    # pay_gate
+    "NeoPayment Request",
+    "PayGate Checkout Session",
+    "ePayServer Transactions",
+    # emolus_chat
+    "Social Media Orders",
+    "Emolus Chat Room",
+    # df_felapp
+    "Carta de Cupo",
+    "Documentos Contingencia",
+    "SAT Documentos Anulados",
+    "IGSS Salary Slip",
 }
 
 # Submittable doctypes that are ledgers / masters / technical records — too noisy as nodes
