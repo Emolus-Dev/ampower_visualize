@@ -28,13 +28,19 @@ app_license = "mit"
 # page_js = {"page" : "public/js/file.js"}
 
 # include js in doctype views
-doctype_js = {"Sales Order" : "public/js/sales_order.js",
-              "Sales Invoice" : "public/js/sales_invoice.js",
-              "Purchase Order" : "public/js/purchase_order.js",
-              "Purchase Invoice" : "public/js/purchase_invoice.js",
-              "Delivery Note" : "public/js/delivery_note.js",
-              "Purchase Receipt" : "public/js/purchase_receipt.js",
-              "Material Request" : "public/js/material_request.js"}
+doctype_js = {
+	"Sales Order": "public/js/visualize_button.js",
+	"Delivery Note": "public/js/visualize_button.js",
+	"Sales Invoice": "public/js/visualize_button.js",
+	"Material Request": "public/js/visualize_button.js",
+	"Purchase Order": "public/js/visualize_button.js",
+	"Purchase Receipt": "public/js/visualize_button.js",
+	"Purchase Invoice": "public/js/visualize_button.js",
+	"Production Plan": "public/js/visualize_button.js",
+	"Work Order": "public/js/visualize_button.js",
+	"Job Card": "public/js/visualize_button.js",
+	"Stock Entry": "public/js/visualize_button.js",
+}
 # doctype_list_js = {"doctype" : "public/js/doctype_list.js"}
 # doctype_tree_js = {"doctype" : "public/js/doctype_tree.js"}
 # doctype_calendar_js = {"doctype" : "public/js/doctype_calendar.js"}
